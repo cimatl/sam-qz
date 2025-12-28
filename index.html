@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>사무엘서 7문항 MC 퀴즈</title>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 24px; line-height: 1.55; }
+    .container { max-width: 980px; margin: 0 auto; }
+    h1 { font-size: 20px; margin: 0 0 6px; }
+    .meta { color: #555; font-size: 14px; margin-bottom: 16px; display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+    .pill { border: 1px solid #ddd; border-radius: 999px; padding: 4px 10px; font-size: 13px; color: #444; }
+    .bar-wrap { width: 100%; height: 10px; background: #eee; border-radius: 999px; overflow: hidden; margin: 12px 0 18px; }
+    .bar { height: 10px; width: 0%; background: #222; }
+    .card { border: 1px solid #ddd; border-radius: 12px; padding: 18px; }
+    .q-title { font-weight: 800; margin-bottom: 12px; }
+    .choices { display: grid; gap: 10px; }
+    .choice {
+      border: 1px solid #ddd; border-radius: 10px; padding: 12px;
+      display:flex; gap:10px; align-items:flex-start; cursor: pointer;
+      user-select:none;
+    }
+    .choice input { margin-top: 2px; }
+    .choice:hover { border-color: #bbb; }
+    .actions { margin-top: 14px; display:flex; gap:10px; flex-wrap:wrap; }
+    button {
+      border: 1px solid #222; background: #222; color: #fff;
+      border-radius: 10px; padding: 10px 14px; cursor: pointer;
+      font-size: 14px;
+    }
+    button.secondary { background: #fff; color: #222; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .feedback { margin-top: 14px; padding: 12px; border-radius: 10px; border: 1px solid #ddd; }
+    .feedback.good { border-color: #b7e3b7; background: #f3fff3; }
+    .feedback.bad { border-color: #f0b7b7; background: #fff3f3; }
+    .hint { color:#555; font-size: 13px; margin-top: 6px; }
+    .result { margin-top: 16px; padding: 14px; border-radius: 12px; border: 1px solid #ddd; }
+    .small { color:#666; font-size: 13px; }
+    .review { margin-top: 14px; display:grid; gap:10px; }
+    details { border: 1px solid #ddd; border-radius: 10px; padding: 10px 12px; }
+    summary { cursor:pointer; font-weight: 700; }
+    @media (max-width: 600px) { body { margin: 16px; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>사무엘서 7문항 MC 퀴즈</h1>
+    <div class="meta">
+      <span class="pill" id="progressPill">문항 1 / 7</span>
+      <span class="pill" id="scorePill">점수 0</span>
+      <span class="pill small" id="modePill">모드: 즉시 피드백</span>
+    </div>
+
+    <div class="bar-wrap" aria-label="진행률">
+      <div class="bar" id="progressBar"></div>
+    </div>
+
+    <div class="card" id="card">
+      <div class="q-title" id="qTitle">문항</div>
+      <div class="choices" id="choices"></div>
+
+      <div class="actions">
+        <button id="checkBtn" disabled>정답 확인</button>
+        <button class="secondary" id="nextBtn" disabled>다음</button>
+        <button class="secondary" id="restartBtn">처음부터</button>
+      </div>
+
+      <div id="feedbackWrap"></div>
+    </div>
+
+    <div class="result" id="result" style="display:none;"></div>
+  </div>
+
+  <script>
+    // ====== 퀴즈 데이터(7문항) — 사무엘서 강의 요점 기반 ======
+    const quiz = [
+      {
+        q: "사무엘서가 다루는 전환기의 핵심 주제로 가장 적절한 것은?",
+        choices: [
+          "포로기에서 귀환기로의 전환",
+          "사사 체제에서 왕정으로의 전환",
+          "바벨탑 이후 민족 분산의 전환",
+          "성전 재건에서 디아스포라 확장의 전환"
+        ],
+        a: 1,
+        hint: "‘사사 → 왕’으로 넘어가는 긴장에 주목하세요.",
+        why: "사무엘서는 혼란한 사사 시대 이후 ‘왕을 세우는’ 전환기에서, 하나님 나라의 통치와 인간 권력의 방식을 대비합니다."
+      },
+      {
+        q: "언약궤 사건(삼상 4–7)의 핵심 교훈으로 가장 가까운 것은?",
+        choices: [
+          "언약궤는 전쟁에서 승리를 보장하는 부적이다",
+          "언약궤를 옮기면 자동으로 영적 각성이 온다",
+          "하나님의 임재는 조종의 도구가 아니라 거룩과 순종을 요구한다",
+          "언약궤는 오직 제사장 가문만을 위한 상징물이다"
+        ],
+        a: 2,
+        hint: "‘임재’와 ‘거룩’의 방향을 생각해 보세요.",
+        why: "본문은 ‘거룩하신 하나님’을 ‘도구화’하려는 태도를 폭로하고, 임재가 곧 순종과 회개를 요구함을 드러냅니다."
+      },
+      {
+        q: "이스라엘이 왕을 요구할 때(삼상 8장), 하나님이 그 요구를 어떻게 규정하시는가?",
+        choices: [
+          "정당한 제도 개혁 요청으로 칭찬하신다",
+          "사무엘 개인을 거부한 것일 뿐 하나님과 무관하다고 하신다",
+          "하나님(여호와)의 통치를 버린 것으로 보신다",
+          "왕 요구는 율법 준수의 완성이므로 기뻐하신다"
+        ],
+        a: 2,
+        hint: "‘너를 버림이 아니요 나를 버렸다’(삼상 8:7)의 논리를 떠올려 보세요.",
+        why: "왕 요구는 단순 제도 변경이 아니라 ‘누가 참으로 통치하는가’(왕/하나님)라는 신학적 문제로 제시됩니다."
+      },
+      {
+        q: "삼상 8:10–18의 ‘왕의 방식’(mishpat hammelek)이 경고하는 권력의 패턴으로 가장 적절한 것은?",
+        choices: [
+          "자발적 나눔과 섬김의 확산",
+          "평등한 분배와 공정한 세금 감면",
+          "징집·노동 동원·재산 몰수·과세 등 착취 구조",
+          "예배 회복과 성막 중심의 영적 부흥"
+        ],
+        a: 2,
+        hint: "‘취하고(take)’가 반복되는 흐름을 떠올려 보세요.",
+        why: "본문은 왕정이 ‘모든 문제 해결’이 아니라, 강제 동원과 착취의 시스템으로 기울 수 있음을 경고합니다."
+      },
+      {
+        q: "삼상 15장에서 사울의 실패를 요약하는 표현으로 가장 알맞은 것은?",
+        choices: [
+          "완전한 순종으로 모범을 보였다",
+          "부분 순종을 합리화하며 불순종을 가렸다",
+          "예언자와 협력하여 공동체를 회복했다",
+          "전쟁을 피하고 평화를 선택했다"
+        ],
+        a: 1,
+        hint: "‘좋은 것만 남김’ 같은 자기합리화의 구조를 생각해 보세요.",
+        why: "사울은 ‘제사/명분’으로 불순종을 포장하고, 하나님의 명령보다 자기 판단과 체면을 우선합니다."
+      },
+      {
+        q: "사무엘이 선언한 ‘순종이 제사보다 낫다’(삼상 15:22)의 요지는 무엇인가?",
+        choices: [
+          "제사는 나쁘므로 폐지해야 한다",
+          "의식적 종교행위가 하나님의 말씀에 대한 순종을 대체할 수 없다",
+          "제사는 왕만 드릴 수 있다",
+          "순종은 감정이므로 행동과 무관하다"
+        ],
+        a: 1,
+        hint: "‘대체 불가’ 포인트입니다: 순종이 우선입니다.",
+        why: "본문은 ‘종교적 행위’가 ‘하나님의 말씀에 대한 실제적 응답(순종)’을 덮거나 대체하지 못함을 못박습니다."
+      },
+      {
+        q: "다윗 언약(삼하 7)의 핵심 구조를 가장 잘 설명한 것은?",
+        choices: [
+          "다윗이 성전을 지으면 하나님이 그를 선택하신다(조건부 계약)",
+          "다윗이 하나님을 위해 ‘집(성전)’을 지으려 하지만, 하나님이 다윗에게 ‘집(왕조)’을 세워 주겠다고 약속하신다",
+          "다윗의 군사력에 기반해 영원한 왕조가 유지된다",
+          "다윗 언약은 사울 왕조를 강화하기 위한 정치 동맹이다"
+        ],
+        a: 1,
+        hint: "‘사람의 제안’보다 ‘하나님의 역전된 약속’이 중심입니다.",
+        why: "삼하 7은 ‘다윗의 성전 계획’이 아니라 ‘하나님이 다윗의 집을 세우시는 약속’이 중심이며, 은혜와 책임(징계)이 함께 언급됩니다."
+      }
+    ];
+
+    // ====== 상태 ======
+    let idx = 0;
+    let selected = null;
+    let score = 0;
+    let answered = Array(quiz.length).fill(false);
+    let userAnswers = Array(quiz.length).fill(null);
+
+    // ====== 엘리먼트 ======
+    const qTitle = document.getElementById("qTitle");
+    const choicesEl = document.getElementById("choices");
+    const checkBtn = document.getElementById("checkBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const feedbackWrap = document.getElementById("feedbackWrap");
+    const progressPill = document.getElementById("progressPill");
+    const scorePill = document.getElementById("scorePill");
+    const progressBar = document.getElementById("progressBar");
+    const resultEl = document.getElementById("result");
+    const cardEl = document.getElementById("card");
+
+    function render() {
+      if (idx >= quiz.length) {
+        cardEl.style.display = "none";
+        resultEl.style.display = "block";
+        const percent = Math.round((score / quiz.length) * 100);
+        resultEl.innerHTML = `
+          <div style="font-weight:800; font-size:16px; margin-bottom:8px;">결과</div>
+          <div>총점: <b>${score}</b> / ${quiz.length} (${percent}%)</div>
+          <div class="small" style="margin-top:6px;">아래에서 문항별 리뷰를 확인하세요.</div>
+          <div class="review" style="margin-top:12px;">
+            ${quiz.map((it, i) => {
+              const ua = userAnswers[i];
+              const correct = it.a;
+              const ok = ua === correct;
+              return `
+                <details>
+                  <summary>Q${i+1}. ${ok ? "✅ 정답" : "❌ 오답"}</summary>
+                  <div style="margin-top:8px;"><b>문항</b>: ${escapeHtml(it.q)}</div>
+                  <div style="margin-top:6px;"><b>내 답</b>: ${ua === null ? "미응답" : escapeHtml(it.choices[ua])}</div>
+                  <div style="margin-top:6px;"><b>정답</b>: ${escapeHtml(it.choices[correct])}</div>
+                  <div style="margin-top:6px;"><b>해설</b>: ${escapeHtml(it.why)}</div>
+                </details>
+              `;
+            }).join("")}
+          </div>
+          <div class="actions" style="margin-top:14px;">
+            <button onclick="restart()">다시 풀기</button>
+          </div>
+        `;
+        progressBar.style.width = "100%";
+        return;
+      }
+
+      progressPill.textContent = `문항 ${idx + 1} / ${quiz.length}`;
+      scorePill.textContent = `점수 ${score}`;
+      progressBar.style.width = `${Math.round((idx / quiz.length) * 100)}%`;
+
+      const item = quiz[idx];
+      qTitle.textContent = `Q${idx + 1}. ${item.q}`;
+
+      choicesEl.innerHTML = "";
+      item.choices.forEach((c, i) => {
+        const id = `q${idx}_c${i}`;
+        const div = document.createElement("label");
+        div.className = "choice";
+        div.setAttribute("for", id);
+        div.innerHTML = `
+          <input type="radio" name="choice" id="${id}" value="${i}" ${userAnswers[idx] === i ? "checked" : ""} />
+          <div><b>${String.fromCharCode(65 + i)}.</b> ${escapeHtml(c)}</div>
+        `;
+        choicesEl.appendChild(div);
+      });
+
+      selected = userAnswers[idx];
+      checkBtn.disabled = (selected === null || answered[idx] === true);
+      nextBtn.disabled = (answered[idx] === false);
+      feedbackWrap.innerHTML = answered[idx] ? renderFeedback(item) : "";
+    }
+
+    function renderFeedback(item) {
+      const ua = userAnswers[idx];
+      const ok = ua === item.a;
+      const klass = ok ? "good" : "bad";
+      const msg = ok ? "정답입니다." : "오답입니다.";
+      const correctText = item.choices[item.a];
+      return `
+        <div class="feedback ${klass}">
+          <div style="font-weight:800;">${msg}</div>
+          <div style="margin-top:6px;"><b>정답</b>: ${escapeHtml(correctText)}</div>
+          <div class="hint"><b>힌트/해설</b>: ${escapeHtml(item.hint)}<br/>${escapeHtml(item.why)}</div>
+        </div>
+      `;
+    }
+
+    choicesEl.addEventListener("change", (e) => {
+      const v = Number(e.target.value);
+      userAnswers[idx] = v;
+      selected = v;
+      if (!answered[idx]) checkBtn.disabled = false;
+    });
+
+    checkBtn.addEventListener("click", () => {
+      if (selected === null) return;
+      answered[idx] = true;
+      if (selected === quiz[idx].a) score += 1;
+      checkBtn.disabled = true;
+      nextBtn.disabled = false;
+      feedbackWrap.innerHTML = renderFeedback(quiz[idx]);
+      scorePill.textContent = `점수 ${score}`;
+      progressBar.style.width = `${Math.round(((idx + 1) / quiz.length) * 100)}%`;
+    });
+
+    nextBtn.addEventListener("click", () => {
+      idx += 1;
+      selected = null;
+      render();
+    });
+
+    restartBtn.addEventListener("click", restart);
+
+    function restart() {
+      idx = 0;
+      selected = null;
+      score = 0;
+      answered = Array(quiz.length).fill(false);
+      userAnswers = Array(quiz.length).fill(null);
+      cardEl.style.display = "block";
+      resultEl.style.display = "none";
+      render();
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (m) => ({
+        "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+      }[m]));
+    }
+
+    render();
+  </script>
+</body>
+</html>
